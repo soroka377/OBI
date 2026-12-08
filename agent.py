@@ -7,11 +7,14 @@
   4. Просьба позвать человека.
   5. Поиск в базе знаний по ключевым словам.
   6. Если поиск не уверен — нейросеть выбирает запись. Нейросеть упала → запасной ответ (F9).
+  7. Ответ из базы нейросеть пересказывает живым языком; пересказ не прошёл проверку → текст из базы.
 Каждый шаг записывается в журнал (без текста сообщения).
 """
 
+import os
 import re
 import threading
+import time
 from dataclasses import dataclass, field
 
 import journal
@@ -19,6 +22,7 @@ import knowledge
 import llm
 
 MAX_LENGTH = 1000  # длиннее не разбираем: обрезаем
+TIME_LIMIT = 14    # секунд на весь ответ (требование: не дольше 15)
 
 # ---------------------------------------------------------------------------
 # Тексты бота
@@ -142,6 +146,7 @@ class Session:
     platform: str = None           # "android" / "iphone"
     pending_entry: dict = None     # вопрос, ждущий ответа «какой телефон»
     pending_case: int = 0
+    pending_question: str = ""
     last_case: int = 0
     last_entry: dict = None
     fails: int = 0
@@ -186,6 +191,7 @@ class Agent:
     def handle(self, user_id, raw_text):
         """Принимает сообщение пользователя и возвращает Reply."""
         s = self.session(user_id)
+        started = time.monotonic()
         raw_text = (raw_text or "")[:MAX_LENGTH]
         text = knowledge.normalize(raw_text)
 
@@ -201,10 +207,10 @@ class Agent:
             s.platform = platform
         if platform and len(text.split()) <= 3:
             if s.pending_entry:
-                entry, case_id = s.pending_entry, s.pending_case
+                entry, case_id, question = s.pending_entry, s.pending_case, s.pending_question
                 s.pending_entry = None
                 journal.log_event(case_id, "platform_received", entry["category"])
-                return self.answer(s, case_id, entry)
+                return self.answer(s, case_id, entry, question, started)
             return Reply(text=PLATFORM_SAVED)
         if s.platform is None and has_any(text, DONT_KNOW_WORDS) and len(text.split()) <= 4:
             return Reply(text=HOW_TO_TELL, buttons="platform")
@@ -264,7 +270,7 @@ class Agent:
             if category == "off_topic":
                 return self.finish(case_id, "refused", "off_topic", "отказал", OFF_TOPIC)
             return self.handoff(case_id, category, "вопроса нет в базе", HANDOFF_UNSURE)
-        return self.answer(s, case_id, entry)
+        return self.answer(s, case_id, entry, raw_text, started)
 
     # --- шаги --------------------------------------------------------------
 
@@ -304,7 +310,7 @@ class Agent:
         entry = knowledge.find_by_id(result["entry_id"], self.entries)
         return entry, (entry["category"] if entry else result["category"])
 
-    def answer(self, s, case_id, entry):
+    def answer(self, s, case_id, entry, question, started):
         """Отвечает по записи базы: сам или с передачей волонтёру."""
         s.last_case, s.last_entry = case_id, entry
         if entry["type"] == "handoff":
@@ -313,10 +319,33 @@ class Agent:
                                 entry["answer"], entry["id"], urgent=urgent)
         text = knowledge.answer_text(entry, s.platform)
         if text is None:  # не знаем телефон — спрашиваем
-            s.pending_entry, s.pending_case = entry, case_id
+            s.pending_entry, s.pending_case, s.pending_question = entry, case_id, question
             return self.finish(case_id, "asked_platform", entry["category"], "уточнил",
                                ASK_PLATFORM, entry["id"], buttons="platform")
+        text = self.humanize(case_id, question, text, started)
         return self.finish(case_id, "answered", entry["category"], "ответил", text + FOOTER, entry["id"])
+
+    def humanize(self, case_id, question, text, started):
+        """Просит нейросеть пересказать ответ живым языком.
+
+        Не вышло (нейросеть недоступна, мало времени, пересказ не прошёл проверку) —
+        возвращает текст из базы как есть. Ответы про мошенников и передачу волонтёру
+        сюда не попадают: их текст всегда дословный.
+        """
+        if os.getenv("REPHRASE", "on").lower() != "on" or os.getenv("LLM_PROVIDER", "gigachat").lower() == "none":
+            return text
+        time_left = TIME_LIMIT - (time.monotonic() - started)
+        if time_left < 3:
+            journal.log_event(case_id, "rephrase_skipped")
+            return text
+        try:
+            result = llm.rephrase(question, text, timeout=min(llm.TIMEOUT, time_left))
+        except llm.LLMError as error:
+            print(f"[agent] пересказ: {error}")
+            journal.log_event(case_id, "rephrase_failed")
+            return text
+        journal.log_event(case_id, "rephrased")
+        return result
 
     def on_fail(self, s):
         """Пользователь написал «не получилось». После 2 раз — волонтёр (F4)."""

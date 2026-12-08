@@ -14,6 +14,7 @@ os.environ["LLM_PROVIDER"] = "none"
 
 import agent  # noqa: E402
 import journal  # noqa: E402
+import knowledge  # noqa: E402
 import llm  # noqa: E402
 
 
@@ -174,6 +175,47 @@ class AgentTest(unittest.TestCase):
 
     def test_documents_refused(self):
         self.assertEqual(self.ask("Помоги исправить дату в справке").text, agent.REFUSE_DOCUMENTS)
+
+    # --- пересказ живым языком ----------------------------------------------
+
+    def test_rephrase_accepted(self):
+        self.ask("iPhone")
+        def fake(prompt, *args, **kwargs):
+            return ("Не волнуйтесь, это просто.\n1. Откройте «Настройки».\n2. Нажмите «Экран и яркость».\n"
+                    "3. Нажмите «Размер текста».\n4. Сдвиньте ползунок вправо.\n"
+                    "Ещё крупнее: «Настройки» → «Универсальный доступ» → «Дисплей и размер текста» → «Увеличенный текст».")
+        with mock.patch.object(llm, "ask", side_effect=fake), \
+                mock.patch.dict(os.environ, {"LLM_PROVIDER": "gigachat"}):
+            reply = self.ask("Как увеличить шрифт?")
+        self.assertTrue(reply.text.startswith("Не волнуйтесь"))
+        self.assertIn("rephrased", [e["activity"] for e in journal.read_events()])
+
+    def test_rephrase_invented_button_rejected(self):
+        original = knowledge.find_by_id(6, self.agent.entries)["iphone"]
+        bad = original + "\n5. Нажмите «Сделать крупно»."
+        self.assertIn("выдуманные", llm.check_rephrase(original, bad))
+
+    def test_rephrase_lost_step_rejected(self):
+        original = knowledge.find_by_id(6, self.agent.entries)["iphone"]
+        bad = original.replace("«Размер текста»", "нужный пункт")
+        self.assertIn("потеряны", llm.check_rephrase(original, bad))
+
+    def test_rephrase_link_rejected(self):
+        original = knowledge.find_by_id(16, self.agent.entries)["android"]
+        self.assertEqual(llm.check_rephrase(original, original + " Подробнее: wifi-help.com"), "лишняя ссылка")
+
+    def test_rephrase_failure_gives_base_text(self):
+        self.ask("Android")
+        with mock.patch.object(llm, "ask", side_effect=llm.LLMError("timeout")), \
+                mock.patch.dict(os.environ, {"LLM_PROVIDER": "gigachat"}):
+            reply = self.ask("Как увеличить шрифт?")
+        self.assertTrue(reply.text.startswith(knowledge.find_by_id(6, self.agent.entries)["android"]))
+
+    def test_scam_answer_never_rephrased(self):
+        with mock.patch.object(llm, "ask", return_value="Всё точно безопасно!") as fake:
+            reply = self.ask("Мне позвонили из банка, сказали что списывают деньги")
+        fake.assert_not_called()
+        self.assertTrue(reply.urgent)
 
     # --- журнал (F5, F7) ------------------------------------------------------
 
