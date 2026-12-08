@@ -156,3 +156,25 @@ def classify(text, entries):
     except (KeyError, ValueError) as error:
         raise LLMError(f"непонятный ответ сервера: {error}")
     return parse_answer(raw)
+
+
+# ---------------------------------------------------------------------------
+# Проверка связи: python llm.py
+# ---------------------------------------------------------------------------
+
+if __name__ == "__main__":
+    from dotenv import load_dotenv
+
+    import knowledge
+
+    load_dotenv()
+    print(f"LLM_PROVIDER = {os.getenv('LLM_PROVIDER', 'gigachat')}")
+    question = "в трубке ничего не слыхать"
+    started = time.time()
+    try:
+        result = classify(question, knowledge.load_entries())
+        print(f"Работает. «{question}» → {result} за {time.time() - started:.1f} с")
+        print("Ожидалось: category how_to, entry_id 1 (звук).")
+    except LLMError as error:
+        print(f"Не работает: {error}")
+        print("Проверьте GIGACHAT_CREDENTIALS в .env. Ошибка SSL — нужен сертификат (см. README).")

@@ -29,6 +29,8 @@
    python bot.py --console   # разговор в консоли, без Telegram и без токена
    ```
 
+**Проверить ключ GigaChat** без запуска бота: `python llm.py` — напишет «Работает» или причину ошибки.
+
 **Ошибка SSL при обращении к GigaChat.** Сбер использует сертификат НУЦ Минцифры. Скачайте `russian_trusted_root_ca.cer` с сайта Госуслуг и укажите путь к нему в `GIGACHAT_CA_BUNDLE`.
 
 **Локальная модель вместо GigaChat.** Установите [Ollama](https://ollama.com), выполните `ollama pull qwen2.5:3b` и поставьте `LLM_PROVIDER=ollama`. На слабом ноутбуке ответ может быть дольше 15 секунд.
