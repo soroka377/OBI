@@ -6,6 +6,8 @@
 
 Все имена, телефоны и адреса в проекте вымышленные.
 
+**Новый участник команды — начните с [`docs/partner.md`](docs/partner.md).**
+
 ## Как запустить с нуля
 
 1. Установите **Python 3.10 или новее** с [python.org](https://www.python.org/downloads/). При установке на Windows отметьте галочку «Add Python to PATH».
