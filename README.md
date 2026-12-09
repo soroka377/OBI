@@ -6,7 +6,20 @@
 
 Все имена, телефоны и адреса в проекте вымышленные.
 
-**Новый участник команды — начните с [`docs/partner.md`](docs/partner.md).**
+**С чего начать:**
+- как устроен бот, по схеме и со ссылками на код — [`docs/how_it_works.md`](docs/how_it_works.md);
+- схема — [`docs/scheme.png`](docs/scheme.png);
+- новый участник команды — [`docs/partner.md`](docs/partner.md).
+
+## Что где лежит
+
+| Папка | Что внутри |
+|---|---|
+| корень | код бота (`bot.py`, `agent.py`, `knowledge.py`, `llm.py`, `journal.py`) и база знаний `knowledge.json` |
+| [`docs/`](docs/) | документы для сдачи: ТЗ, схема, тест-план, решения, гид по коду, задание |
+| [`docs/survey/`](docs/survey/) | опрос пользователей |
+| [`tests/`](tests/) | автотесты |
+| [`deploy/`](deploy/) | автозапуск на сервере |
 
 ## Как запустить с нуля
 
@@ -74,7 +87,7 @@ python verify.py           # проверка хэш-цепочки журнал
 | Хэш-цепочка (F6) | `journal.py` (`get_last_hash`, `compute_hash`), `verify.py` |
 | Нейросеть и запасной режим (F9) | `llm.py`, `agent.py` |
 
-## Структура
+## Все файлы
 
 | Путь | Что это |
 |---|---|
@@ -89,6 +102,8 @@ python verify.py           # проверка хэш-цепочки журнал
 | `tests/` | автотесты |
 | `deploy/yasen.service` | автозапуск на сервере |
 | `docs/deploy.md` | как поставить бота на сервер |
+| `docs/how_it_works.md` | гид по коду |
+| `docs/scheme.png` | схема работы агента |
 | `docs/tz.md` | ТЗ на 1 страницу |
 | `docs/decisions.md` | принятые решения |
 | `docs/tests.md` | тест-план и результаты |
