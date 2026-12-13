@@ -1,0 +1,19 @@
+# Автозапуск бота «Ясень» на сервере (systemd).
+# Бот стартует при включении сервера и перезапускается, если упал.
+# Установка — см. docs/deploy.md
+
+[Unit]
+Description=Yasen Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=yasen
+WorkingDirectory=/home/yasen/yasen-agent
+ExecStart=/home/yasen/yasen-agent/venv/bin/python bot.py
+Restart=always
+RestartSec=10
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
