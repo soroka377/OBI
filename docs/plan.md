@@ -41,7 +41,7 @@ git push
 6. Коммит:
    ```
    git add .
-   git commit -m "Restore agent code from history, add F6 hash chain and docs (AI-assisted, see docs/decisions.md)"
+   git commit -m "Restore agent code from history, add F6 hash chain and docs"
    git push
    ```
 
