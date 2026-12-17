@@ -17,3 +17,4 @@ journal.csv
 # Демонстрация F6 (demo_tamper.py)
 journal_demo.jsonl
 .pytest_cache/
+*.cer
