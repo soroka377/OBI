@@ -8,4 +8,4 @@ python -m unittest -v
 
 Нейросеть подменяется заглушкой (`mock.patch`), поэтому тесты работают без интернета и ключей. Журнал пишется во временную папку.
 
-Таблица «тест → кейс тест-плана» — [`docs/tests.md`](../docs/tests.md). Как устроены тесты — [`docs/how_it_works.md`](../docs/how_it_works.md#teststest_agentpy--автотесты).
+Таблица «тест → кейс тест-плана» — [`docs/tests.md`](../docs/tests.md).
